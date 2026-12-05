@@ -43,8 +43,21 @@ function selectDay(day){
 async function loadRows(){
  const result=await api('list');rows=new Map((result.days||[]).map(row=>[row.day,row]));selectDay(selected);
 }
+async function loadStats(){
+ const button=$('#refresh-stats');
+ button.disabled=true;status('#visits-status','Обновляем…');
+ try{
+  const result=await api('stats');
+  $('#visits-total').textContent=Number(result.total||0).toLocaleString('ru-RU');
+  $('#visits-today').textContent=Number(result.today||0).toLocaleString('ru-RU');
+  status('#visits-status','Считаем с 5 декабря 2026 · время Минска');
+ }catch{
+  status('#visits-status','Статистика временно недоступна.');
+ }finally{button.disabled=false}
+}
+$('#refresh-stats').onclick=loadStats;
 async function showEditor(){
- await loadRows();login.hidden=true;editor.hidden=false;
+ await loadRows();login.hidden=true;editor.hidden=false;loadStats();
 }
 async function initialize(){
  if(!db){status('#login-status','Редактор временно недоступен.');return}
