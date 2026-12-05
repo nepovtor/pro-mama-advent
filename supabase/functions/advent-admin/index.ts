@@ -5,7 +5,8 @@ const types:Record<string,string>={'image/jpeg':'jpg','image/png':'png','image/w
 function response(body:Record<string,unknown>,status=200){return new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':site,'Access-Control-Allow-Headers':'authorization, apikey, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Vary':'Origin'}})}
 async function digest(s:string){const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('')}
 function randomToken(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('')}
-async function validSession(req:Request){const token=req.headers.get('authorization')?.replace(/^Bearer\s+/i,'')||'';if(!/^[a-f0-9]{64}$/.test(token))return null;const tokenHash=await digest(token);const {data}=await db.from('advent_admin_sessions').select('token_hash').eq('token_hash',tokenHash).gt('expires_at',new Date().toISOString()).maybeSingle();return data?tokenHash:null}
+async function validSession(req:Request){const token=req.headers.get('authorization')?.replace(/^Bearer\s+/i,'')||'';if(!/^[a-f0-9]{64}$/.test(token))return null;const tokenHash=await digest(token);const {data}=await db.from('advent_admin_sessions').select('token_hash,chat_id').eq('token_hash',tokenHash).gt('expires_at',new Date().toISOString()).maybeSingle();if(!data)return null;const {data:admin}=await db.from('advent_admins').select('login_key').eq('chat_id',data.chat_id).eq('enabled',true).maybeSingle();return admin?tokenHash:null}
+async function allowedAdmin(value:unknown){const key=String(value??'jessica');if(!/^(jessica|owner)$/.test(key))return null;const {data,error}=await db.from('advent_admins').select('chat_id,display_name').eq('login_key',key).eq('enabled',true).maybeSingle();if(error)throw error;return data}
 function link(value:unknown){if(value==null||value==='')return null;if(typeof value!=='string'||value.length>2000)throw Error('Ссылка слишком длинная.');const u=new URL(value,site+'/pro-mama-advent/');if(!['http:','https:'].includes(u.protocol))throw Error('Неверная ссылка.');return value}
 function minskDate(){const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Minsk',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const part=(type:string)=>parts.find(x=>x.type===type)?.value||'';return part('year')+'-'+part('month')+'-'+part('day')}
 Deno.serve(async req=>{
@@ -20,24 +21,26 @@ Deno.serve(async req=>{
    return response({ok:true});
   }
   if(body.action==='request-code'){
-   const bot=Deno.env.get('TELEGRAM_BOT_TOKEN'),chat=Deno.env.get('TELEGRAM_CHAT_ID');
-   if(!bot||!chat)return response({error:'Telegram ещё не подключён к редактору.'},503);
-   const {data:recent,error}=await db.from('advent_login_codes').select('created_at').gte('created_at',new Date(Date.now()-3600000).toISOString()).order('created_at',{ascending:false}).limit(5);
+   const bot=Deno.env.get('TELEGRAM_BOT_TOKEN'),admin=await allowedAdmin(body.account);
+   if(!admin)return response({error:'Этот администратор не подключён.'},403);
+   if(!bot)return response({error:'Telegram ещё не подключён к редактору.'},503);
+   const {data:recent,error}=await db.from('advent_login_codes').select('created_at').eq('chat_id',admin.chat_id).gte('created_at',new Date(Date.now()-3600000).toISOString()).order('created_at',{ascending:false}).limit(5);
    if(error)throw error;
    if((recent?.length||0)>=5||(recent?.[0]&&Date.now()-Date.parse(recent[0].created_at)<60000))return response({error:'Подождите немного перед новым запросом кода.'},429);
    const code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
-   const {error:insertError}=await db.from('advent_login_codes').insert({code_hash:await digest(code),expires_at:new Date(Date.now()+600000).toISOString()});if(insertError)throw insertError;
-   const sent=await fetch('https://api.telegram.org/bot'+bot+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:chat,text:'Код входа в PRO MAMA: '+code+'\nДействует 10 минут. Если вы не запрашивали код, игнорируйте сообщение.'})});
+   const {error:insertError}=await db.from('advent_login_codes').insert({chat_id:admin.chat_id,code_hash:await digest(code),expires_at:new Date(Date.now()+600000).toISOString()});if(insertError)throw insertError;
+   const sent=await fetch('https://api.telegram.org/bot'+bot+'/sendMessage',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({chat_id:admin.chat_id,text:'Код входа в PRO MAMA: '+code+'\nДействует 10 минут. Если вы не запрашивали код, игнорируйте сообщение.'})});
    if(!sent.ok){console.error('Telegram sendMessage',sent.status);return response({error:'Не удалось отправить код. Проверьте подключение бота.'},502)}
    return response({ok:true});
   }
   if(body.action==='verify-code'){
+   const admin=await allowedAdmin(body.account);if(!admin)return response({error:'Этот администратор не подключён.'},403);
    const code=String(body.code??'');if(!/^\d{6}$/.test(code))return response({error:'Введите шесть цифр из Telegram.'},400);
-   const {data:row,error}=await db.from('advent_login_codes').select('*').is('used_at',null).order('created_at',{ascending:false}).limit(1).maybeSingle();if(error)throw error;
+   const {data:row,error}=await db.from('advent_login_codes') .select('*').eq('chat_id',admin.chat_id).is('used_at',null).order('created_at',{ascending:false}).limit(1).maybeSingle();if(error)throw error;
    if(!row||Date.parse(row.expires_at)<Date.now()||row.attempts>=5)return response({error:'Код истёк. Запросите новый.'},401);
    if(row.code_hash!==await digest(code)){await db.from('advent_login_codes').update({attempts:row.attempts+1}).eq('id',row.id).eq('attempts',row.attempts).is('used_at',null);return response({error:'Код не подошёл.'},401)}
    const {data:used,error:useError}=await db.from('advent_login_codes').update({used_at:new Date().toISOString()}).eq('id',row.id).eq('attempts',row.attempts).is('used_at',null).select('id').maybeSingle();if(useError)throw useError;if(!used)return response({error:'Код уже использован.'},401);
-   const token=randomToken();const {error:sessionError}=await db.from('advent_admin_sessions').insert({token_hash:await digest(token),expires_at:new Date(Date.now()+43200000).toISOString()});if(sessionError)throw sessionError;return response({token});
+   const token=randomToken();const {error:sessionError}=await db.from('advent_admin_sessions').insert({chat_id:admin.chat_id,token_hash:await digest(token),expires_at:new Date(Date.now()+43200000).toISOString()});if(sessionError)throw sessionError;return response({token});
   }
   const tokenHash=await validSession(req);if(!tokenHash)return response({error:'Сеанс закончился. Войдите снова.'},401);
   if(body.action==='session')return response({ok:true});
