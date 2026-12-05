@@ -2,14 +2,14 @@
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#25291f">
 <title>Редактор адвента · PRO MAMA</title>
-<link rel="stylesheet" href="../admin.css?v=3">
+<link rel="stylesheet" href="../admin.css?v=4">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0"></script>
-<script defer src="../config.js?v=1"></script><script defer src="../admin.js?v=4"></script>
+<script defer src="../config.js?v=1"></script><script defer src="../admin.js?v=5"></script>
 </head><body>
 <header class="topbar"><a class="wordmark" href="../">PRO <span>✦</span> MAMA</a><a href="../" class="site-link">Открыть календарь ↗</a></header>
 <main><div class="intro"><p class="eyebrow">PRO MAMA · 1–25 декабря</p><h1>Редактор адвента</h1><p>Добавляйте подарки и меняйте содержимое конвертов. Подарки будущих дней появятся в свою дату.</p></div>
 <section id="login-view" class="login-panel" aria-labelledby="login-title">
-<h2 id="login-title">Вход в редактор</h2><p>Одноразовый код придёт в Telegram аккаунту @jestingle от @verificMobileMessengerIOSbot.</p>
+<h2 id="login-title">Вход в редактор</h2><p>Выберите, кому отправить одноразовый код в Telegram.</p><label for="admin-account">Аккаунт администратора</label><select id="admin-account"><option value="jessica">@jestingle</option><option value="owner">Второй администратор</option></select><p class="hint">Сообщение придёт от @verificMobileMessengerIOSbot.</p>
 <div id="request-step"><button id="request-code" type="button" class="primary">Получить код в Telegram</button></div>
 <form id="verify-form" hidden><label for="code">Код из Telegram</label><div class="login-row"><input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="6 цифр"><button type="submit">Войти</button></div><button id="request-again" class="text-button" type="button">Отправить новый код</button></form>
 <p id="login-status" class="status" role="status"></p></section>
