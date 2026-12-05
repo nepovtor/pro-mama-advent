@@ -27,3 +27,9 @@ create policy "Editors can upload advent assets" on storage.objects for insert t
 -- Later the authenticated read policy was simplified to avoid duplicate permissive policies.
 drop policy "Signed in visitors and editors can see gifts" on public.advent_days;
 create policy "Signed in visitors can see published gifts" on public.advent_days for select to authenticated using(published);
+
+-- Published gifts remain private until midnight in Minsk on their calendar day.
+alter policy "Visitors can see published gifts" on public.advent_days
+  using (published and now() >= make_timestamptz(2026, 12, day, 0, 0, 0, 'Europe/Minsk'));
+alter policy "Signed in visitors can see published gifts" on public.advent_days
+  using (published and now() >= make_timestamptz(2026, 12, day, 0, 0, 0, 'Europe/Minsk'));
