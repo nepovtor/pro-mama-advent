@@ -2,9 +2,9 @@
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#25291f">
 <title>Редактор адвента · PRO MAMA</title>
-<link rel="stylesheet" href="../admin.css?v=2">
+<link rel="stylesheet" href="../admin.css?v=3">
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0"></script>
-<script defer src="../config.js?v=1"></script><script defer src="../admin.js?v=2"></script>
+<script defer src="../config.js?v=1"></script><script defer src="../admin.js?v=3"></script>
 </head><body>
 <header class="topbar"><a class="wordmark" href="../">PRO <span>✦</span> MAMA</a><a href="../" class="site-link">Открыть календарь ↗</a></header>
 <main><div class="intro"><p class="eyebrow">PRO MAMA · 1–25 декабря</p><h1>Редактор адвента</h1><p>Добавляйте подарки и меняйте содержимое конвертов. Опубликованные изменения видны посетителям сразу.</p></div>
@@ -14,7 +14,12 @@
 <form id="verify-form" hidden><label for="code">Код из Telegram</label><div class="login-row"><input id="code" name="code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" required placeholder="6 цифр"><button type="submit">Войти</button></div><button id="request-again" class="text-button" type="button">Отправить новый код</button></form>
 <p id="login-status" class="status" role="status"></p></section>
 <section id="editor-view" class="editor-layout" hidden aria-label="Редактор подарков">
-<aside class="day-panel"><div class="panel-heading"><h2>Конверты</h2><button id="sign-out" type="button" class="text-button">Выйти</button></div><p class="account">Редактирование дней 1–25</p><div id="day-list" class="day-list" aria-label="Дни адвента"></div></aside>
+<aside class="day-panel"><div class="panel-heading"><h2>Конверты</h2><button id="sign-out" type="button" class="text-button">Выйти</button></div><p class="account">Редактирование дней 1–25</p>
+<div class="visit-stats" aria-label="Заходы на сайт">
+  <div class="stats-heading"><h3>Заходы на сайт</h3><button id="refresh-stats" type="button" class="text-button">Обновить</button></div>
+  <div class="stats-numbers"><div><strong id="visits-total">—</strong><span>Всего</span></div><div><strong id="visits-today">—</strong><span>Сегодня</span></div></div>
+  <p id="visits-status" class="stats-note" role="status">Считаем с 5 декабря 2026 · время Минска</p>
+</div><div id="day-list" class="day-list" aria-label="Дни адвента"></div></aside>
 <form id="editor-form" class="edit-panel"><div class="panel-heading"><div><p class="eyebrow">Содержимое конверта</p><h2 id="selected-day">5 декабря</h2></div><span id="saved-state" class="saved-state" role="status"></span></div>
 <label for="title">Название подарка</label><input id="title" maxlength="80" required placeholder="Например, памятка для мамы">
 <label for="description">Описание</label><textarea id="description" rows="4" maxlength="600" placeholder="Коротко расскажите, что внутри"></textarea>
