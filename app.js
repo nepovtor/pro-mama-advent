@@ -66,18 +66,20 @@ function safeUrl(value){
   if(!value)return '';
   try{const u=new URL(value,location.href);return ['http:','https:'].includes(u.protocol)?u.href:''}catch{return ''}
 }
-function openGift(day,button){
+async function openGift(day,button){
   trigger=button;
+  const arrived=dayHasArrived(day);
+  if(arrived && !days.has(day)) await loadDays();
   rememberOpenedDay(day,button);
-  const item=days.get(day)||(day===5?fallbackDayFive:null);
-  const published=Boolean(item?.published);
+  const item=arrived?(days.get(day)||(day===5?fallbackDayFive:null)):null;
+  const published=arrived && Boolean(item?.published);
   const href=published?safeUrl(item.gift_url):'';
   const image=published?safeUrl(item.image_url):'';
   document.querySelector('#gift-kicker').textContent='Подарок · '+day+' декабря';
   document.querySelector('#gift-type').textContent=day===5&&published?'Гайд · 6 страниц':'PRO MAMA';
   document.querySelector('#gift-title').textContent=published?item.title:'Подарок пока готовится';
   const description=document.querySelector('#gift-description');
-  description.textContent=published?(item.description||''):'Загляните сюда немного позже.';
+  description.textContent=published?(item.description||''):arrived?'Загляните сюда немного позже.':'Откроется '+day+' декабря.';
   description.hidden=!description.textContent;
   const picture=document.querySelector('#gift-image');picture.hidden=!image;
   if(image)picture.src=image;else picture.removeAttribute('src');
