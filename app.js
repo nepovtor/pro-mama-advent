@@ -23,15 +23,15 @@ if (snow) {
   }snow.append(flakes);
 }
 for(let day=1;day<=25;day++){
-  const clickable=day>=5;
-  const elem=document.createElement(clickable?'button':'div');
+  const clickable=true;
+  const elem=document.createElement('button');
   elem.className=day<5?'env past':day===5?'env active':'env openable';
   const num=document.createElement('span');num.textContent=day;elem.append(num);
   if(clickable){
     elem.type='button';elem.setAttribute('aria-label',day+' декабря: открыть конверт');
     if(day===5){const label=document.createElement('strong');label.textContent='Открыть';label.setAttribute('aria-hidden','true');elem.append(label)}
     elem.addEventListener('click',()=>openGift(day,elem));
-  }else{elem.setAttribute('role','img');elem.setAttribute('aria-label',day+' декабря: конверт уже открыт')}
+  }
   grid.append(elem);
 }
 for(let i=0;i<24;i++){
