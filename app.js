@@ -106,4 +106,18 @@ document.querySelector('#replay').onclick=()=>{play();close.focus()};
 gift.addEventListener('close',()=>{clearTimeout(timer);trigger?.focus()});
 gift.addEventListener('click',e=>{if(e.target!==gift)return;const r=gift.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)gift.close()});
 document.addEventListener('visibilitychange',()=>{snow?.classList.toggle('paused',document.hidden);if(!document.hidden)loadDays()});
+async function trackVisit(){
+  if(!config?.url || !config?.publishableKey)return;
+  const key='pro-mama-advent-visit-counted-v1';
+  try{if(sessionStorage.getItem(key))return}catch{}
+  try{
+    const result=await fetch(config.url+'/functions/v1/advent-admin',{
+      method:'POST',keepalive:true,
+      headers:{'Content-Type':'application/json','apikey':config.publishableKey},
+      body:JSON.stringify({action:'track-visit'})
+    });
+    if(result.ok)try{sessionStorage.setItem(key,'1')}catch{}
+  }catch{}
+}
 loadDays();
+trackVisit();
