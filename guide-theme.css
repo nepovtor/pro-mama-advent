@@ -1,0 +1,14 @@
+:root { color-scheme: dark; color: #f5ead0; background: #25291f; font-family: system-ui, sans-serif; }
+header { background: #25291ff5; border-bottom: 1px solid #d5c9aa33; }
+.bar { max-width: 700px; }
+.back { color: #f5ead0; }
+.pdf { color: #25291f; background: #e6d9bb; border-radius: 2px; }
+main { max-width: 700px; padding: 48px 18px 4px; }
+.kicker { color: #d7cdb5; letter-spacing: .05em; }
+h1 { color: #f5ead0; font: 500 clamp(2rem, 7vw, 3.75rem)/1.02 system-ui, sans-serif; letter-spacing: -.05em; margin: 16px 0; }
+.intro { color: #d7cdb5; font-size: 15px; margin-bottom: 36px; }
+figure { margin-bottom: 28px; }
+img { border-radius: 0; box-shadow: none; background: #313629; }
+figcaption, footer { color: #d7cdb5; }
+a:focus-visible { outline: 3px solid #e6d9bb; }
+@media(max-width:600px) { main { padding-top: 32px; } .intro { margin-bottom: 28px; } }
