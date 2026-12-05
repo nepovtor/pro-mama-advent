@@ -151,3 +151,7 @@ dialog::backdrop { background: #12160fbd; }
 
 /* Long descriptions stay inside the paper card on small screens. */
 .letter { max-height: min(310px, 50svh); overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #b7a481 transparent; }
+
+.env.past { cursor: pointer; }
+.env.past:hover span { background: #fff3da; }
+.env.past:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
