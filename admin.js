@@ -17,13 +17,14 @@ function validUrl(value){
  try{const u=new URL(s,location.href);if(!['http:','https:'].includes(u.protocol))throw Error();return s}
  catch{throw Error('Используйте ссылку https:// или путь внутри сайта.')}
 }
+function dayHasArrived(day){return Date.now() >= Date.parse('2026-12-'+String(day).padStart(2,'0')+'T00:00:00+03:00')}
 function renderList(){
  list.replaceChildren();
  for(let day=1;day<=25;day++){
   const item=rows.get(day),button=document.createElement('button');button.type='button';button.className='day-item';
   button.setAttribute('aria-current',day===selected?'true':'false');
   const label=document.createElement('span');label.textContent=day+' декабря';
-  const state=document.createElement('small');state.textContent=item?.published?'Опубликован':item?'Черновик':'Пусто';
+  const state=document.createElement('small');state.textContent=item?.published?(dayHasArrived(day)?'Опубликован':'Запланирован'):item?'Черновик':'Пусто';
   button.append(label,state);button.onclick=()=>{
    if(day===selected)return;
    if(dirty&&!confirm('Несохранённые изменения пропадут. Перейти к другому дню?'))return;
@@ -108,7 +109,7 @@ form.addEventListener('submit',async event=>{
   const day={day:selected,title:$('#title').value.trim(),description:$('#description').value.trim(),button_label:$('#button-label').value.trim()||'Открыть подарок',gift_url:giftUrl,image_url:imageUrl,published:selected===5||$('#published').checked};
   if(!day.title)throw Error('Введите название подарка.');
   await api('save',{day});await loadRows();
-  status('#editor-status','Сохранено. Изменения уже доступны на сайте.');
+  status('#editor-status',day.published&&!dayHasArrived(selected)?'Сохранено. Подарок откроется '+selected+' декабря.':'Сохранено. Изменения доступны на сайте.');
  }catch(error){status('#editor-status','Не удалось сохранить: '+error.message)}
  finally{button.disabled=false}
 });
