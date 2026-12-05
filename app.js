@@ -11,6 +11,25 @@ const config = window.ADVENT_CONFIG;
 const db = config?.url && config?.publishableKey && window.supabase
   ? window.supabase.createClient(config.url,config.publishableKey) : null;
 
+const openedStorageKey = 'pro-mama-advent-opened-v1';
+let openedDays;
+try {
+  const saved = JSON.parse(localStorage.getItem(openedStorageKey) || '[]');
+  openedDays = new Set(Array.isArray(saved) ? saved.filter(day => Number.isInteger(day) && day >= 1 && day <= 25) : []);
+} catch {
+  openedDays = new Set();
+}
+function dayHasArrived(day) {
+  return Date.now() >= Date.parse('2026-12-' + String(day).padStart(2, '0') + 'T00:00:00+03:00');
+}
+function rememberOpenedDay(day, button) {
+  if (!dayHasArrived(day) || openedDays.has(day)) return;
+  openedDays.add(day);
+  button.className = 'env past opened';
+  button.setAttribute('aria-label', day + ' декабря: открытый конверт, посмотреть подарок');
+  try { localStorage.setItem(openedStorageKey, JSON.stringify([...openedDays])); } catch {}
+}
+
 if (snow) {
   const flakes=document.createDocumentFragment();
   for(let i=0;i<24;i++){
@@ -23,15 +42,17 @@ if (snow) {
   }snow.append(flakes);
 }
 for(let day=1;day<=25;day++){
-  const clickable=true;
   const elem=document.createElement('button');
-  elem.className=day<5?'env past':day===5?'env active':'env openable';
+  const opened=openedDays.has(day);
+  elem.className=opened?'env past opened':day===5?'env active':'env openable';
+  elem.type='button';
+  elem.setAttribute('aria-label',day+' декабря: '+(opened?'открытый конверт, посмотреть подарок':'открыть конверт'));
   const num=document.createElement('span');num.textContent=day;elem.append(num);
-  if(clickable){
-    elem.type='button';elem.setAttribute('aria-label',day+' декабря: открыть конверт');
-    if(day===5){const label=document.createElement('strong');label.textContent='Открыть';label.setAttribute('aria-hidden','true');elem.append(label)}
-    elem.addEventListener('click',()=>openGift(day,elem));
+  if(day===5 && !opened){
+    const label=document.createElement('strong');label.textContent='Открыть';
+    label.setAttribute('aria-hidden','true');elem.append(label);
   }
+  elem.addEventListener('click',()=>openGift(day,elem));
   grid.append(elem);
 }
 for(let i=0;i<24;i++){
@@ -47,6 +68,7 @@ function safeUrl(value){
 }
 function openGift(day,button){
   trigger=button;
+  rememberOpenedDay(day,button);
   const item=days.get(day)||(day===5?fallbackDayFive:null);
   const published=Boolean(item?.published);
   const href=published?safeUrl(item.gift_url):'';
