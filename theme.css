@@ -139,3 +139,12 @@ dialog::backdrop { background: #12160fbd; }
   .calendar { gap: 7px; }
   .env.active strong { font-size: 9px; }
 }
+
+.env.openable { cursor: pointer; transition: background .2s ease, transform .2s ease; }
+.env.openable:hover { background: #f0dfbd; transform: translateY(-3px); }
+.env.openable:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.letter.no-link { cursor: default; }
+.gift-image { display: block; width: min(100%, 210px); max-height: 150px; object-fit: cover; margin: 8px auto 12px; border-radius: 2px; }
+.gift-image[hidden], .gift-description[hidden], .cta[hidden] { display: none; }
+.gift-description { display: block; font-size: 13px; line-height: 1.4; margin: 12px auto; max-width: 240px; color: #3d3c31; }
+.letter h2 { overflow-wrap: anywhere; }
