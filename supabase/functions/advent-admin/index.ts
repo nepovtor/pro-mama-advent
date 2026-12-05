@@ -7,12 +7,18 @@ async function digest(s:string){const bytes=new Uint8Array(await crypto.subtle.d
 function randomToken(){return Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('')}
 async function validSession(req:Request){const token=req.headers.get('authorization')?.replace(/^Bearer\s+/i,'')||'';if(!/^[a-f0-9]{64}$/.test(token))return null;const tokenHash=await digest(token);const {data}=await db.from('advent_admin_sessions').select('token_hash').eq('token_hash',tokenHash).gt('expires_at',new Date().toISOString()).maybeSingle();return data?tokenHash:null}
 function link(value:unknown){if(value==null||value==='')return null;if(typeof value!=='string'||value.length>2000)throw Error('Ссылка слишком длинная.');const u=new URL(value,site+'/pro-mama-advent/');if(!['http:','https:'].includes(u.protocol))throw Error('Неверная ссылка.');return value}
+function minskDate(){const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Minsk',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const part=(type:string)=>parts.find(x=>x.type===type)?.value||'';return part('year')+'-'+part('month')+'-'+part('day')}
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return response({ok:true});
  if(req.method!=='POST')return response({error:'Недопустимый метод.'},405);
  if(req.headers.get('origin')!==site)return response({error:'Недопустимый источник.'},403);
  let body:Record<string,unknown>;try{body=await req.json()}catch{return response({error:'Неверный запрос.'},400)}
  try{
+  if(body.action==='track-visit'){
+   const {error}=await db.from('advent_visits').insert({});
+   if(error)throw error;
+   return response({ok:true});
+  }
   if(body.action==='request-code'){
    const bot=Deno.env.get('TELEGRAM_BOT_TOKEN'),chat=Deno.env.get('TELEGRAM_CHAT_ID');
    if(!bot||!chat)return response({error:'Telegram ещё не подключён к редактору.'},503);
@@ -35,6 +41,15 @@ Deno.serve(async req=>{
   }
   const tokenHash=await validSession(req);if(!tokenHash)return response({error:'Сеанс закончился. Войдите снова.'},401);
   if(body.action==='session')return response({ok:true});
+  if(body.action==='stats'){
+   const [total,today]=await Promise.all([
+    db.from('advent_visits').select('id',{count:'exact',head:true}),
+    db.from('advent_visits').select('id',{count:'exact',head:true}).eq('visit_date',minskDate())
+   ]);
+   if(total.error)throw total.error;
+   if(today.error)throw today.error;
+   return response({total:total.count||0,today:today.count||0});
+  }
   if(body.action==='logout'){await db.from('advent_admin_sessions').delete().eq('token_hash',tokenHash);return response({ok:true})}
   if(body.action==='list'){const {data,error}=await db.from('advent_days').select('*').order('day');if(error)throw error;return response({days:data})}
   if(body.action==='save'){
