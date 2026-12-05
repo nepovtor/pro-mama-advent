@@ -148,3 +148,6 @@ dialog::backdrop { background: #12160fbd; }
 .gift-image[hidden], .gift-description[hidden], .cta[hidden] { display: none; }
 .gift-description { display: block; font-size: 13px; line-height: 1.4; margin: 12px auto; max-width: 240px; color: #3d3c31; }
 .letter h2 { overflow-wrap: anywhere; }
+
+/* Long descriptions stay inside the paper card on small screens. */
+.letter { max-height: min(310px, 50svh); overflow-y: auto; overscroll-behavior: contain; scrollbar-color: #b7a481 transparent; }
