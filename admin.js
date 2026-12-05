@@ -1,7 +1,7 @@
 const config=window.ADVENT_CONFIG;
 const db=config?.url&&config?.publishableKey&&window.supabase?window.supabase.createClient(config.url,config.publishableKey):null;
 const $=s=>document.querySelector(s),login=$('#login-view'),editor=$('#editor-view'),form=$('#editor-form'),list=$('#day-list');
-let token=sessionStorage.getItem('pro-mama-admin-token')||'',selected=5,rows=new Map(),dirty=false;
+let token=sessionStorage.getItem('pro-mama-admin-token')||'',selected=5,rows=new Map(),dirty=false,requestedAccount='jessica';
 async function api(action,extra={},authenticated=true){
  if(!config?.url)throw Error('Сервис пока недоступен.');
  let response;
@@ -68,15 +68,16 @@ async function initialize(){
 async function requestCode(){
  const button=$('#request-code'),again=$('#request-again');button.disabled=true;again.disabled=true;
  status('#login-status','Отправляем код…');
- try{await api('request-code',{},false);$('#request-step').hidden=true;$('#verify-form').hidden=false;status('#login-status','Код отправлен в Telegram. Он действует 10 минут.');$('#code').focus()}
+ try{requestedAccount=$('#admin-account').value;await api('request-code',{account:requestedAccount},false);$('#request-step').hidden=true;$('#verify-form').hidden=false;status('#login-status','Код отправлен выбранному администратору. Он действует 10 минут.');$('#code').focus()}
  catch(error){status('#login-status',error.message)}
  finally{button.disabled=false;again.disabled=false}
 }
 $('#request-code').onclick=requestCode;$('#request-again').onclick=requestCode;
+$('#admin-account').onchange=()=>{$('#verify-form').hidden=true;$('#request-step').hidden=false;$('#code').value='';status('#login-status','')};
 $('#verify-form').addEventListener('submit',async event=>{
  event.preventDefault();const button=event.submitter;button.disabled=true;status('#login-status','Проверяем код…');
  try{
-  const result=await api('verify-code',{code:$('#code').value.trim()},false);
+  const result=await api('verify-code',{account:requestedAccount,code:$('#code').value.trim()},false);
   token=result.token;sessionStorage.setItem('pro-mama-admin-token',token);
   await showEditor();status('#login-status','')
  }catch(error){status('#login-status',error.message)}
