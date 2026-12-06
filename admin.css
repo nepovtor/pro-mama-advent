@@ -5,6 +5,7 @@
 .stats-heading h3{margin:0;font-size:15px;font-weight:600;letter-spacing:0}
 .stats-heading .text-button{font-size:12px}
 .stats-numbers{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0 8px}
+.stats-numbers>div:last-child{grid-column:1/-1;border-top:1px solid #6f765e;padding-top:12px}
 .stats-numbers strong,.stats-numbers span{display:block}
 .stats-numbers strong{font-size:30px;font-weight:500;line-height:1;font-variant-numeric:tabular-nums}
 .stats-numbers span{margin-top:8px;color:#d7cdb5;font-size:12px}
