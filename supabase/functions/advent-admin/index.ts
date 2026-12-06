@@ -8,16 +8,39 @@ function randomToken(){return Array.from(crypto.getRandomValues(new Uint8Array(3
 async function validSession(req:Request){const token=req.headers.get('authorization')?.replace(/^Bearer\s+/i,'')||'';if(!/^[a-f0-9]{64}$/.test(token))return null;const tokenHash=await digest(token);const {data}=await db.from('advent_admin_sessions').select('token_hash,chat_id').eq('token_hash',tokenHash).gt('expires_at',new Date().toISOString()).maybeSingle();if(!data)return null;const {data:admin}=await db.from('advent_admins').select('login_key').eq('chat_id',data.chat_id).eq('enabled',true).maybeSingle();return admin?tokenHash:null}
 async function allowedAdmin(value:unknown){const key=String(value??'jessica');if(!/^(jessica|owner)$/.test(key))return null;const {data,error}=await db.from('advent_admins').select('chat_id,display_name').eq('login_key',key).eq('enabled',true).maybeSingle();if(error)throw error;return data}
 function link(value:unknown){if(value==null||value==='')return null;if(typeof value!=='string'||value.length>2000)throw Error('Ссылка слишком длинная.');const u=new URL(value,site+'/pro-mama-advent/');if(!['http:','https:'].includes(u.protocol))throw Error('Неверная ссылка.');return value}
-function minskDate(){const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Minsk',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const part=(type:string)=>parts.find(x=>x.type===type)?.value||'';return part('year')+'-'+part('month')+'-'+part('day')}
+async function hashIp(req:Request){
+ const ip=req.headers.get('cf-connecting-ip');
+ if(!ip||!(/^[0-9a-fA-F:.]{3,45}$/.test(ip)))return null;
+ const secret=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+ const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const bytes=new Uint8Array(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(ip)));
+ return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+}
 Deno.serve(async req=>{
  if(req.method==='OPTIONS')return response({ok:true});
  if(req.method!=='POST')return response({error:'Недопустимый метод.'},405);
  if(req.headers.get('origin')!==site)return response({error:'Недопустимый источник.'},403);
- let body:Record<string,unknown>;try{body=await req.json()}catch{return response({error:'Неверный запрос.'},400)}
+ if(Number(req.headers.get('content-length')||0)>8192)return response({error:'Запрос слишком большой.'},413);
+ let body:Record<string,unknown>;
+ try{
+  const raw=await req.text();
+  if(new TextEncoder().encode(raw).length>8192)return response({error:'Запрос слишком большой.'},413);
+  const parsed=JSON.parse(raw);
+  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed))return response({error:'Неверный запрос.'},400);
+  body=parsed;
+ }catch{return response({error:'Неверный запрос.'},400)}
  try{
   if(body.action==='track-visit'){
-   const {error}=await db.from('advent_visits').insert({});
+   const id=body.visitor_id;
+   if(Object.keys(body).sort().join(',')!=='action,visitor_id'
+      ||typeof id!=='string'
+      ||!(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)))
+    return response({error:'Неверный идентификатор браузера.'},400);
+   const {data,error}=await db.rpc('record_advent_visit',{
+    p_visitor_hash:await digest(id.toLowerCase()),p_ip_hash:await hashIp(req)
+   });
    if(error)throw error;
+   if(!data?.accepted)return response({error:'Слишком много запросов. Попробуйте позже.'},429);
    return response({ok:true});
   }
   if(body.action==='request-code'){
@@ -45,13 +68,9 @@ Deno.serve(async req=>{
   const tokenHash=await validSession(req);if(!tokenHash)return response({error:'Сеанс закончился. Войдите снова.'},401);
   if(body.action==='session')return response({ok:true});
   if(body.action==='stats'){
-   const [total,today]=await Promise.all([
-    db.from('advent_visits').select('id',{count:'exact',head:true}),
-    db.from('advent_visits').select('id',{count:'exact',head:true}).eq('visit_date',minskDate())
-   ]);
-   if(total.error)throw total.error;
-   if(today.error)throw today.error;
-   return response({total:total.count||0,today:today.count||0});
+   const {data,error}=await db.rpc('advent_analytics_summary');
+   if(error)throw error;
+   return response(data);
   }
   if(body.action==='logout'){await db.from('advent_admin_sessions').delete().eq('token_hash',tokenHash);return response({ok:true})}
   if(body.action==='list'){const {data,error}=await db.from('advent_days').select('*').order('day');if(error)throw error;return response({days:data})}
