@@ -70,7 +70,6 @@ async function openGift(day,button){
   trigger=button;
   const arrived=dayHasArrived(day);
   if(arrived && !days.has(day)) await loadDays();
-  rememberOpenedDay(day,button);
   const item=arrived?(days.get(day)||(day===5?fallbackDayFive:null)):null;
   const published=arrived && Boolean(item?.published);
   const href=published?safeUrl(item.gift_url):'';
@@ -90,7 +89,9 @@ async function openGift(day,button){
     if(new URL(href).origin!==location.origin){letter.target='_blank';letter.rel='noopener noreferrer'}
     else{letter.removeAttribute('target');letter.removeAttribute('rel')}
   }else{letter.removeAttribute('href');letter.setAttribute('tabindex','-1');letter.classList.add('no-link')}
-  gift.classList.toggle('has-image',Boolean(image));gift.showModal();play();close.focus();
+  gift.classList.toggle('has-image',Boolean(image));gift.showModal();
+  if(published)rememberOpenedDay(day,button);
+  play();close.focus();
 }
 function play(){
   clearTimeout(timer);gift.classList.remove('play','ready');letter.inert=true;
