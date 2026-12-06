@@ -49,9 +49,13 @@ async function loadStats(){
  button.disabled=true;status('#visits-status','Обновляем…');
  try{
   const result=await api('stats');
-  $('#visits-total').textContent=Number(result.total||0).toLocaleString('ru-RU');
-  $('#visits-today').textContent=Number(result.today||0).toLocaleString('ru-RU');
-  status('#visits-status','Считаем с 5 декабря 2026 · время Минска');
+  for(const [id,key] of [
+   ['unique-total','unique_total'],['unique-today','unique_today'],
+   ['unique-yesterday','unique_yesterday'],['unique-last7','unique_last7'],
+   ['visits-total','total_visits']
+  ])$('#'+id).textContent=Number(result[key]||0).toLocaleString('ru-RU');
+  const legacy=Number(result.legacy_visits||0).toLocaleString('ru-RU');
+  status('#visits-status','Время Минска · прежних посещений: '+legacy+'. Они учтены только в общем числе.');
  }catch{
   status('#visits-status','Статистика временно недоступна.');
  }finally{button.disabled=false}
