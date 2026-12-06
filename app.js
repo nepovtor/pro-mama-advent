@@ -109,17 +109,33 @@ document.querySelector('#replay').onclick=()=>{play();close.focus()};
 gift.addEventListener('close',()=>{clearTimeout(timer);trigger?.focus()});
 gift.addEventListener('click',e=>{if(e.target!==gift)return;const r=gift.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)gift.close()});
 document.addEventListener('visibilitychange',()=>{snow?.classList.toggle('paused',document.hidden);if(!document.hidden)loadDays()});
+const browserIdKey='pro-mama-advent-browser-v2';
+const browserIdPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+async function browserId(){
+  const readOrCreate=()=>{
+    try{
+      let id=localStorage.getItem(browserIdKey);
+      if(!browserIdPattern.test(id||'')){
+        id=crypto.randomUUID();
+        localStorage.setItem(browserIdKey,id);
+      }
+      return localStorage.getItem(browserIdKey)===id?id:null;
+    }catch{return null}
+  };
+  return navigator.locks?.request
+    ? navigator.locks.request(browserIdKey,readOrCreate)
+    : readOrCreate();
+}
 async function trackVisit(){
   if(!config?.url || !config?.publishableKey)return;
-  const key='pro-mama-advent-visit-counted-v1';
-  try{if(sessionStorage.getItem(key))return}catch{}
+  const visitorId=await browserId();
+  if(!visitorId)return;
   try{
-    const result=await fetch(config.url+'/functions/v1/advent-admin',{
+    await fetch(config.url+'/functions/v1/advent-admin',{
       method:'POST',keepalive:true,
       headers:{'Content-Type':'application/json','apikey':config.publishableKey},
-      body:JSON.stringify({action:'track-visit'})
+      body:JSON.stringify({action:'track-visit',visitor_id:visitorId})
     });
-    if(result.ok)try{sessionStorage.setItem(key,'1')}catch{}
   }catch{}
 }
 loadDays();
